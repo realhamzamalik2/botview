@@ -1,0 +1,121 @@
+{% macro result(r, uid="r") %}
+{% set d = r.diff %}
+<div class="pagehead">
+  <h1>{{ r.browser.title or r.bot.title or r.url }}</h1>
+  <p class="soft"><a href="{{ r.final_url or r.url }}" rel="noreferrer noopener" target="_blank">{{ r.final_url or r.url }}</a></p>
+</div>
+{% if r.error %}
+<p class="error">{{ r.error }}</p>
+{% else %}
+<div class="scorecard">
+  <div class="total">
+    <b data-count="{{ r.score.total }}">{{ r.score.total }}</b><span>/100</span>
+    <p>{{ r.score.grade }}</p>
+    {% if r.score.cap %}<p class="cap">{{ r.score.cap }}</p>{% endif %}
+  </div>
+  <div class="parts">
+    {% for name, value in r.score.parts.items() %}
+    <div class="part"><span>{{ name }}</span>
+      <div class="bar hatch"><i style="width:{{ (100 * value / weights[name])|round(1) }}%"></i></div>
+      <span class="num">{{ value|round|int }} / {{ weights[name] }}</span></div>
+    {% endfor %}
+  </div>
+</div>
+<div class="facts">
+  <div><b>{{ d.kept_percent }}%</b> of visible text reaches the bot</div>
+  <div><b>{{ "{:,}".format(d.browser_words) }}</b> words you see</div>
+  <div><b>{{ "{:,}".format(d.kept_words) }}</b> of them in the raw HTML</div>
+  {% if r.bot.framework %}<div><b>{{ r.bot.framework }}</b> detected</div>{% endif %}
+</div>
+
+{% if r.score.fixes %}
+<section class="section fixsection"><h2>What to fix first</h2>
+<ol class="fixes">
+{% for f in r.score.fixes[:3] %}
+<li><p class="gain">up to +{{ f.points|round|int or 1 }} points</p><h3>{{ f.title }}</h3><p>{{ f.detail }}</p></li>
+{% endfor %}
+</ol></section>
+{% endif %}
+
+<section class="section viewsection"><h2>What you see and what the bot sees</h2>
+<div class="views">
+  <input type="radio" name="{{ uid }}-view" id="{{ uid }}-text" checked>
+  <input type="radio" name="{{ uid }}-view" id="{{ uid }}-shots">
+  <div class="tabs"><label for="{{ uid }}-text">Text</label>{% if r.browser_screenshot %}<label for="{{ uid }}-shots">Screenshots</label>{% endif %}</div>
+  <div class="pair text">
+    <div class="head you">You, in a browser</div>
+    <div class="head itsees">{{ r.reference }}, without JavaScript</div>
+    <div class="scroll" tabindex="0">
+    {% for b in d.blocks[:limit] %}
+      <div class="row {{ b.tag }}">
+        <div class="you">{% for text, seen in b.segments %}{% if seen %}{{ text }}{% else %}<mark>{{ text }}</mark>{% endif %}{% endfor %}</div>
+        <div class="itsees">{% for text, seen in b.segments %}{% if seen %}{{ text }}{% else %}<span class="lost" aria-label="missing">{{ text }}</span>{% endif %}{% endfor %}</div>
+      </div>
+    {% endfor %}
+    </div>
+  </div>
+  <div class="pair shots">
+    <div class="head you">You, in a browser</div>
+    <div class="head itsees">{{ r.reference }}, without JavaScript</div>
+    <div class="you">{% if r.browser_screenshot %}<img src="{{ r.browser_screenshot }}" alt="The page in a browser">{% endif %}</div>
+    <div class="you">{% if r.bot_screenshot %}<img src="{{ r.bot_screenshot }}" alt="The raw HTML drawn without JavaScript">{% else %}<p class="blank">No picture</p>{% endif %}</div>
+  </div>
+</div>
+<p class="legend">Hatched text is visible to people but missing from the HTML the bot received.
+{% if d.blocks|length > limit %} Showing the first {{ limit }} of {{ d.blocks|length }} blocks.{% endif %}</p>
+{% if d.missing_by_source.get("script") %}<p class="legend">{{ "{:,}".format(d.missing_by_source.script) }} of the missing words are already in the file as JavaScript data, which most bots do not read as text.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if r.bots %}
+<section class="section botsection"><h2>Which AI bots can get in</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Bot</th><th>Used for</th><th>robots.txt</th><th class="rule">Deciding rule</th><th>Result</th><th class="n">Text kept</th></tr></thead><tbody>
+{% for b in r.bots %}
+<tr><td><b>{{ b.name }}</b><br><span class="soft">{{ b.vendor }}</span></td>
+<td>{{ {"search": "AI search", "training": "Training", "user": "Live visits", "control": "Usage control"}[b.role] }}</td>
+<td><span class="pill {{ 'yes' if b.allowed else 'no' }}">{{ "Allowed" if b.allowed else "Blocked" }}</span></td>
+<td><code>{{ b.rule }}</code>{% if b.rule_line %}<br><span class="soft">line {{ b.rule_line }}, group {{ b.group }}</span>{% endif %}</td>
+<td>{{ b.outcome }}<br><span class="soft">{{ b.note }}</span></td>
+<td class="n">{{ "%.0f%%"|format(b.kept_percent) if b.kept_percent is not none else "" }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if r.content_signals %}<p class="legend">Content-Signal in robots.txt: <code>{{ r.content_signals|join("; ") }}</code></p>{% endif %}
+</section>
+{% endif %}
+
+{% if not r.error %}
+<section class="section"><h2>Page data in the raw HTML</h2>
+<div class="tablewrap"><table><thead><tr><th>Item</th><th>What the bot gets</th><th>After JavaScript</th></tr></thead><tbody>
+{% for label, a, b in [
+  ("Title", r.bot.title, r.browser.title),
+  ("Meta description", r.bot.description, r.browser.description),
+  ("Canonical", r.bot.canonical, r.browser.canonical),
+  ("JSON-LD schema", r.bot.schema_types|join(", "), r.browser.schema_types|join(", ")),
+  ("Hreflang", r.bot.hreflang|join(", "), r.browser.hreflang|join(", ")),
+  ("Meta robots", r.bot.robots_meta.values()|join("; "), r.browser.robots_meta.values()|join("; ")),
+  ("Language", r.bot.lang, r.browser.lang)] %}
+<tr><td>{{ label }}</td><td>{% if a %}{{ a|truncate(260) }}{% elif b %}<span class="pill no">Missing</span>{% else %}<span class="soft">None</span>{% endif %}</td>
+<td>{% if a == b %}<span class="soft">Same</span>{% else %}{{ b|truncate(260) or "None" }}{% endif %}</td></tr>
+{% endfor %}
+<tr><td>X-Robots-Tag header</td><td>{% if r.x_robots_tag %}<code>{{ r.x_robots_tag }}</code>{% else %}<span class="soft">None</span>{% endif %}</td><td><span class="soft">Same</span></td></tr>
+</tbody></table></div></section>
+
+{% if d.missing_headings or d.missing_links or d.missing_images %}
+<section class="section"><h2>Missing from the raw HTML</h2><div class="lists">
+{% for label, items in [
+  ("headings", d.missing_headings|map("last")|list),
+  ("links", d.missing_links|map("first")|list),
+  ("images with alt text", d.missing_images)] if items %}
+<details><summary>{{ items|length }} {{ label }}</summary><ul>
+{% for item in items[:60] %}<li>{{ item }}</li>{% endfor %}
+{% if items|length > 60 %}<li class="soft">and {{ items|length - 60 }} more</li>{% endif %}</ul></details>
+{% endfor %}
+</div></section>
+{% endif %}
+{% endif %}
+
+{% if r.warnings %}
+<section class="section"><h2>Also worth knowing</h2><ul class="warn">{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% endmacro %}

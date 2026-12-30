@@ -1,0 +1,11 @@
+# Public pages used as neutral examples. One URL per line.
+https://realhamzamalik.com/
+https://en.wikipedia.org/wiki/Web_crawler
+https://en.wikipedia.org/wiki/Search_engine_optimization
+https://developer.mozilla.org/en-US/docs/Web/HTML
+https://developer.mozilla.org/en-US/docs/Web/JavaScript
+https://react.dev/learn
+https://nodejs.org/en/about
+https://pypi.org/project/httpx/
+https://crates.io/crates/serde
+https://crates.io/crates/tokio

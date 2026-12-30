@@ -1,0 +1,26 @@
+{% from "_result.html" import result with context %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotView report</title><style>{% include "_style.css" %}</style></head><body><main>
+<p class="brand">BotView</p>
+{% if results|length == 1 %}
+{{ result(results[0]) }}
+{% else %}
+<div class="pagehead"><h1>{{ results|length }} pages, average score {{ average }}</h1></div>
+<div class="tablewrap"><table><thead><tr><th class="n">Score</th><th>Page</th><th class="n">Text kept</th><th>Search bots that can read it</th><th>First fix</th></tr></thead><tbody>
+{% for r in results %}
+<tr><td class="n"><b>{{ r.score.total if not r.error else "n/a" }}</b></td><td><a href="#p{{ loop.index }}">{{ r.url }}</a></td>
+<td class="n">{{ "%.0f%%"|format(r.diff.kept_percent) if not r.error else "" }}</td>
+<td>{% set s = r.bots|selectattr("role", "equalto", "search")|list %}{{ s|selectattr("outcome", "equalto", "Can read the page")|list|length }} of {{ s|length }}</td>
+<td>{{ r.error or (r.score.fixes[0].title if r.score.fixes else "Nothing urgent") }}</td></tr>
+{% endfor %}</tbody></table></div>
+<section class="section"><h2>Page details</h2>
+{% for r in results %}<details class="page" id="p{{ loop.index }}"><summary>{{ r.url }}</summary><div class="inner">{{ result(r, "p" ~ loop.index) }}</div></details>{% endfor %}
+</section>
+<script>
+const open = () => { const d = document.querySelector(location.hash || "#none"); if (d) d.open = true; };
+addEventListener("hashchange", open); open();
+</script>
+{% endif %}
+<footer>Checked {{ results[0].checked_at }} with BotView {{ results[0].version }}. The bot views use each crawler's User-Agent from this computer, not from the vendor's own network.</footer>
+</main></body></html>
