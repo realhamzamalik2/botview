@@ -114,13 +114,16 @@ def score(
     )
     blocked = [b for b in search_bots if not b.allowed]
     if blocked:
+        # Opening the page again also lifts the limit on the total.
+        everyone = len(blocked) == len(search_bots)
+        lifted = 40 if everyone else 25 if len(blocked) * 2 >= len(search_bots) else 0
         fixes.append(
             Fix(
                 f"Allow {_names([b.name for b in blocked])} in robots.txt",
                 f'The rule "{blocked[0].rule}" stops '
                 f"{'this bot' if len(blocked) == 1 else 'these bots'} from reading the page. "
                 "These are search bots, so blocking them can remove you from AI answers.",
-                per_bot * len(blocked) + (40 if len(blocked) == len(search_bots) else 0),
+                per_bot * len(blocked) + lifted,
             )
         )
     if refused:

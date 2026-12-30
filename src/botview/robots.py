@@ -33,6 +33,7 @@ class Verdict:
     line: int | None = None
     group: str | None = None  # which User-agent group applied
     explicit: bool = False  # the bot is named in robots.txt, not only covered by *
+    known: bool = True  # False when robots.txt could not be reached
 
 
 def _normalise(path: str) -> str:
@@ -102,7 +103,9 @@ class Robots:
 
     def verdict(self, token: str, url: str) -> Verdict:
         if self.status is None:
-            return Verdict(True, "robots.txt could not be reached, so rules are unknown")
+            return Verdict(
+                True, "robots.txt could not be reached, so rules are unknown", known=False
+            )
         if self.status >= 500:
             return Verdict(
                 False, f"robots.txt returned {self.status}: crawlers must assume blocked"

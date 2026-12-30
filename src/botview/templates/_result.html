@@ -61,10 +61,11 @@
     <div class="you">{% if r.browser_screenshot %}<img src="{{ r.browser_screenshot }}" alt="The page in a browser">{% endif %}</div>
     <div class="you">{% if r.bot_screenshot %}<img src="{{ r.bot_screenshot }}" alt="The raw HTML drawn without JavaScript">{% else %}<p class="blank">No picture</p>{% endif %}</div>
   </div>
-</div>
-<p class="legend">Hatched text is visible to people but missing from the HTML the bot received.
+<p class="legend text">Hatched text is visible to people but missing from the HTML the bot received.
 {% if d.blocks|length > limit %} Showing the first {{ limit }} of {{ d.blocks|length }} blocks.{% endif %}</p>
-{% if d.missing_by_source.get("script") %}<p class="legend">{{ "{:,}".format(d.missing_by_source.script) }} of the missing words are already in the file as JavaScript data, which most bots do not read as text.</p>{% endif %}
+{% if d.missing_by_source.get("script") %}<p class="legend text">{{ "{:,}".format(d.missing_by_source.script) }} of the missing words are already in the file as JavaScript data, which most bots do not read as text.</p>{% endif %}
+<p class="legend shots">Left: the page with JavaScript. Right: the raw HTML drawn without JavaScript.</p>
+</div>
 </section>
 {% endif %}
 
@@ -75,7 +76,7 @@
 {% for b in r.bots %}
 <tr><td><b>{{ b.name }}</b><br><span class="soft">{{ b.vendor }}</span></td>
 <td>{{ {"search": "AI search", "training": "Training", "user": "Live visits", "control": "Usage control"}[b.role] }}</td>
-<td><span class="pill {{ 'yes' if b.allowed else 'no' }}">{{ "Allowed" if b.allowed else "Blocked" }}</span></td>
+<td>{% if b.robots_known %}<span class="pill {{ 'yes' if b.allowed else 'no' }}">{{ "Allowed" if b.allowed else "Blocked" }}</span>{% else %}<span class="pill">Unknown</span>{% endif %}</td>
 <td><code>{{ b.rule }}</code>{% if b.rule_line %}<br><span class="soft">line {{ b.rule_line }}, group {{ b.group }}</span>{% endif %}</td>
 <td>{{ b.outcome }}<br><span class="soft">{{ b.note }}</span></td>
 <td class="n">{{ "%.0f%%"|format(b.kept_percent) if b.kept_percent is not none else "" }}</td></tr>

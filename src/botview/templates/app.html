@@ -12,7 +12,8 @@ input[type=text] { flex: 1 1 380px; font-family: var(--mono); font-size: 16px; }
 button { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; cursor: pointer; }
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
-#steps { font-family: var(--mono); font-size: 15px; color: var(--soft); margin-top: 16px; min-height: 24px; }
+#steps:empty { display: none; }
+#steps { font-family: var(--mono); font-size: 15px; color: var(--soft); margin-top: 16px; }
 .top { display: flex; justify-content: space-between; align-items: center; }
 .quiet { background: #fff; color: var(--ink); border-color: #aab6be; font-size: 15px; padding: 8px 14px; }
 .pick { display: flex; align-items: center; }
@@ -46,13 +47,13 @@ dialog::backdrop { background: rgb(21 32 43 / .55); }
 <form id="form"><input type="text" id="url" aria-label="Page address" placeholder="https://example.com/page" autocomplete="off" spellcheck="false" required>
 <span class="pick"><select id="bots" aria-label="Bots to test"><option value="core">Main bots</option><option value="all">All bots</option></select>{{ tip("choose") }}</span>
 <button id="go">Check page</button></form></div>
+<p id="steps" role="status"></p>
 <div class="intro"><ol class="steps">
 <li><b>1. Read as a bot</b>BotView downloads the page using each AI bot's name, without JavaScript.</li>
 <li><b>2. Open as a person</b>It opens the same page in a real browser, with JavaScript.</li>
 <li><b>3. Compare</b>It marks every word, heading and link that the bot does not get.</li>
 <li><b>4. Score and fix</b>You get a score out of 100 and the three best fixes.</li></ol>
 <p class="try">Try an example <button type="button" data-url="https://crates.io/crates/serde">crates.io/crates/serde</button><button type="button" data-url="https://en.wikipedia.org/wiki/Web_crawler">en.wikipedia.org/wiki/Web_crawler</button></p></div>
-<p id="steps" role="status"></p>
 <div id="exports" class="exports" hidden>Save as <a id="html">HTML</a><a id="json">JSON</a><a id="csv">CSV</a></div>
 <div id="out"></div>
 </main>
@@ -134,7 +135,7 @@ $("form").addEventListener("submit", async (event) => {
         }
       }
     }
-  } catch (error) { $("steps").textContent = error.message; }
+  } catch (error) { $("steps").textContent = error.message; document.body.className = ""; }
   button.disabled = false;
 });
 </script></body></html>

@@ -54,6 +54,9 @@ def clean_url(url: str) -> str:
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError(f"Not a web address: {url}")
+    host = parts.hostname
+    if re.search(r"\s", parts.netloc) or not ("." in host or ":" in host or host == "localhost"):
+        raise ValueError("This is not a web address. Example: https://example.com/page")
     _ = parts.port  # raises ValueError when the port is not a number
     if parts.username or parts.password:
         raise ValueError("Web addresses with a user name or password are not supported.")

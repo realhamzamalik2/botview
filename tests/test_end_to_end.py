@@ -10,6 +10,7 @@ from botview.bots import select
 from botview.cli import main
 from botview.fetch import Fetcher, clean_url
 from botview.render import BrowserMissing, Renderer
+from botview.report import to_html
 from botview.service import check
 
 ROBOTS = """User-agent: GPTBot
@@ -156,9 +157,22 @@ def test_no_claims_about_html_that_was_never_received(site):
     assert "does not exist" in missing.error
 
 
+def test_unreachable_robots_is_unknown():
+    with Fetcher(delay=0) as fetcher:
+        result = check("http://127.0.0.1:9/", select("core"), fetcher, None)
+    assert result.error and not any(b.robots_known for b in result.bots)
+    assert "Unknown" in to_html([result]) and "Allowed</span>" not in to_html([result])
+
+
 def test_url_and_bot_validation():
     assert clean_url("example.com") == "https://example.com/"
-    for bad in ("ftp://example.com", "javascript:alert(1)", "https://user:pw@example.com"):
+    for bad in (
+        "ftp://example.com",
+        "javascript:alert(1)",
+        "https://user:pw@example.com",
+        "not a url",
+        "word",
+    ):
         with pytest.raises(ValueError):
             clean_url(bad)
     with pytest.raises(ValueError, match="only a robots.txt token"):

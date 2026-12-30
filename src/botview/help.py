@@ -22,7 +22,7 @@ HELP: dict[str, str] = {
     "roles": "AI search: finds pages for AI answers. Training: collects text to train models. "
     "Live visits: opens a page when a person asks. Usage control: only a robots.txt setting.",
     "robots": "robots.txt is a file where a website says which bots may visit. Allowed or Blocked "
-    "is the decision for this exact page.",
+    "is the decision for this exact page. Unknown means the file could not be reached.",
     "rule": "The line in robots.txt that made the decision. 'No matching rule' means nothing "
     "blocks this bot. Group * is the rule for all bots that are not named.",
     "outcome": "What happened when the page was requested with this bot's name. A 403 can mean the "

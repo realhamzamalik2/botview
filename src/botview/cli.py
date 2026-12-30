@@ -46,6 +46,8 @@ def show(result: Result) -> None:
             table.add_column(column)
         for b in result.bots:
             verdict = "[green]allowed[/]" if b.allowed else "[red]blocked[/]"
+            if not b.robots_known:
+                verdict = "[dim]unknown[/]"
             table.add_row(b.name, verdict, escape(b.rule), b.outcome)
         console.print(table)
     if not result.error:

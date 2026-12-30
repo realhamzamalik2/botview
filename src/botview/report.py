@@ -78,9 +78,11 @@ def to_csv(results: list[Result]) -> str:
         by_name = {b.name: b for b in r.bots}
         for name in bot_names:
             bot = by_name.get(name)
-            row += (
-                [("allowed" if bot.allowed else "blocked"), bot.status or ""] if bot else ["", ""]
-            )
+            verdict = ""
+            if bot:
+                verdict = "allowed" if bot.allowed else "blocked"
+                verdict = verdict if bot.robots_known else "unknown"
+            row += [verdict, (bot.status or "") if bot else ""]
         writer.writerow([_safe(v) for v in row])
     return out.getvalue()
 

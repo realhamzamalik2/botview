@@ -32,6 +32,7 @@ class BotRow:
     rule_line: int | None
     group: str | None
     explicit: bool
+    robots_known: bool = True
     fetched: bool = False
     status: int | None = None
     challenged: bool = False
@@ -100,6 +101,8 @@ def _is_noindex(directives: str) -> bool:
 
 
 def _outcome(row: BotRow, fetched: Fetched | None) -> str:
+    if not row.robots_known and fetched is None:
+        return "Not tested"
     if row.role == "control":
         return "Allowed to use your content" if row.allowed else "Told not to use your content"
     if fetched is None:
@@ -191,7 +194,7 @@ def check(
         verdict = robots.verdict(bot.name, url)
         row = BotRow(
             bot.name, bot.vendor, bot.role, bot.note, verdict.allowed, verdict.rule,
-            verdict.line, verdict.group, verdict.explicit,
+            verdict.line, verdict.group, verdict.explicit, verdict.known,
         )  # fmt: skip
         result.bots.append(row)
         fetched = None
@@ -243,7 +246,7 @@ def check(
         return result
 
     progress("Comparing the two views")
-    result.final_url = rendered.url
+    result.final_url = rendered.url.split("#")[0]
     result.bot, result.browser = raw_facts, extract(rendered.html, rendered.url)
     result.diff = compare(result.bot, result.browser)
     result.x_robots_tag = raw.headers.get("x-robots-tag", "")
