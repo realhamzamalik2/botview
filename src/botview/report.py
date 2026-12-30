@@ -9,6 +9,7 @@ from pathlib import Path
 
 from jinja2 import Environment, PackageLoader, select_autoescape
 
+from botview.help import HELP
 from botview.score import WEIGHTS
 from botview.service import Result
 
@@ -20,7 +21,7 @@ _env = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
-_env.globals.update(weights=WEIGHTS, limit=400)
+_env.globals.update(weights=WEIGHTS, limit=400, help=HELP)
 
 
 def average(results: list[Result]) -> int:

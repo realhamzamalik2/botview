@@ -1,3 +1,4 @@
+{% from "_tip.html" import tip %}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BotView</title><link rel="icon" href="data:,"><style>{% include "_style.css" %}
@@ -12,6 +13,27 @@ button { background: var(--ink); color: #fff; border-color: var(--ink); font-wei
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
 #steps { font-family: var(--mono); font-size: 15px; color: var(--soft); margin-top: 16px; min-height: 24px; }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.quiet { background: #fff; color: var(--ink); border-color: #aab6be; font-size: 15px; padding: 8px 14px; }
+.pick { display: flex; align-items: center; }
+.intro { margin-top: 36px; }
+.busy .intro, .done .intro { display: none; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 28px; }
+.steps li { border-top: 3px solid var(--ink); padding: 12px 0 18px; font-size: 15px; }
+.steps b { display: block; font-size: 17px; margin-bottom: 4px; }
+.try { margin-top: 18px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.try button { font: 14px var(--mono); padding: 6px 12px; background: #fff; color: var(--ink); border-color: var(--line); font-weight: 400; }
+.try button:hover, .quiet:hover { border-color: var(--ink); }
+dialog { width: min(820px, calc(100vw - 32px)); max-height: 88vh; border: 0; border-radius: 12px; padding: 0; color: var(--ink); background: var(--card); }
+dialog::backdrop { background: rgb(21 32 43 / .55); }
+.guide { padding: 26px 32px 32px; }
+.guide .top { position: sticky; top: 0; background: var(--card); padding: 18px 32px; margin: -26px -32px 6px; border-bottom: 1px solid var(--line); z-index: 1; }
+.guide .top h2 { font-size: 24px; margin: 0; }
+.guide h3 { font-size: 18px; margin: 26px 0 8px; }
+.guide p { margin: 8px 0; } .guide ul { margin: 8px 0; padding-left: 22px; } .guide li { margin: 5px 0; }
+.guide td:first-child, .guide th:first-child { padding-left: 0; } .guide td { font-size: 15px; }
+.guide .steps { margin-top: 18px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 20px; }
+.key { display: inline-block; width: 46px; height: 14px; border-radius: 3px; vertical-align: -1px; margin-right: 10px; }
 .exports { display: flex; gap: 18px; margin-top: 14px; font-size: 15px; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: no-preference) {
@@ -19,15 +41,48 @@ button:disabled { opacity: .55; cursor: default; }
   @keyframes grow { from { width: 0; } }
 }
 </style></head><body><main>
-<p class="brand">BotView</p>
+<div class="top"><p class="brand">BotView</p><button type="button" class="quiet" id="help">How it works</button></div>
 <div class="ask"><h1>Can AI bots read your page?</h1>
 <form id="form"><input type="text" id="url" aria-label="Page address" placeholder="https://example.com/page" autocomplete="off" spellcheck="false" required>
-<select id="bots" aria-label="Bots to test"><option value="core">Main bots</option><option value="all">All bots</option></select>
-<button>Check page</button></form></div>
+<span class="pick"><select id="bots" aria-label="Bots to test"><option value="core">Main bots</option><option value="all">All bots</option></select>{{ tip("choose") }}</span>
+<button id="go">Check page</button></form></div>
+<div class="intro"><ol class="steps">
+<li><b>1. Read as a bot</b>BotView downloads the page using each AI bot's name, without JavaScript.</li>
+<li><b>2. Open as a person</b>It opens the same page in a real browser, with JavaScript.</li>
+<li><b>3. Compare</b>It marks every word, heading and link that the bot does not get.</li>
+<li><b>4. Score and fix</b>You get a score out of 100 and the three best fixes.</li></ol>
+<p class="try">Try an example <button type="button" data-url="https://crates.io/crates/serde">crates.io/crates/serde</button><button type="button" data-url="https://en.wikipedia.org/wiki/Web_crawler">en.wikipedia.org/wiki/Web_crawler</button></p></div>
 <p id="steps" role="status"></p>
 <div id="exports" class="exports" hidden>Save as <a id="html">HTML</a><a id="json">JSON</a><a id="csv">CSV</a></div>
 <div id="out"></div>
-</main><script>
+</main>
+<dialog id="guide" aria-labelledby="guide-title"><div class="guide">
+<div class="top"><h2 id="guide-title">How BotView works</h2><button type="button" class="quiet" id="close">Close</button></div>
+<p>Most AI bots read only the raw HTML of a page. They do not run JavaScript. If a page adds its text with JavaScript, you see everything and the bot sees almost nothing. BotView shows you that difference.</p>
+<h3>What happens when you press Check page</h3>
+<ol class="steps"><li><b>1. Rules</b>It reads robots.txt to see which bots are allowed.</li><li><b>2. Bot view</b>It downloads the page as each allowed bot.</li><li><b>3. Your view</b>It opens the page in a real browser.</li><li><b>4. Compare</b>It finds what is missing and gives a score.</li></ol>
+<h3>How the score is made</h3>
+<table><thead><tr><th>Part</th><th class="n">Points</th><th>Question it answers</th></tr></thead><tbody>
+<tr><td>Text</td><td class="n">45</td><td>Does the bot get the words you see?</td></tr>
+<tr><td>Access</td><td class="n">20</td><td>Can AI search bots open the page?</td></tr>
+<tr><td>Structure</td><td class="n">15</td><td>Does it get the headings and links?</td></tr>
+<tr><td>Metadata</td><td class="n">10</td><td>Does it get the title, description and canonical link?</td></tr>
+<tr><td>Schema</td><td class="n">10</td><td>Does it get structured facts (JSON-LD)?</td></tr></tbody></table>
+<p>The score has a limit when something serious is wrong: 25 if almost no text reaches the bot, 60 if at least half of the AI search bots are kept out, 50 if the server refuses all of them, and 15 if none may use the page.</p>
+<h3>What the colors mean</h3>
+<p><span class="key" style="background:var(--ok)"></span>The bot gets this.</p>
+<p><span class="key hatch"></span>This is missing for the bot.</p>
+<h3>Four kinds of bots</h3>
+<ul><li><b>AI search</b> bots, such as OAI-SearchBot, find pages for AI answers. Blocking them can remove you from those answers.</li>
+<li><b>Training</b> bots, such as GPTBot, collect text to train models. Blocking them is your choice and does not lower the score.</li>
+<li><b>Live visits</b> happen when a person asks an AI about a page.</li>
+<li><b>Usage control</b> names, such as Google-Extended, are only settings in robots.txt. No bot visits with that name.</li></ul>
+<h3>What BotView cannot promise</h3>
+<ul><li>A high score means bots can read the page. It does not mean an AI will cite it.</li>
+<li>The test runs from your computer, not from OpenAI or Google. A firewall may refuse this test but accept the real bot.</li>
+<li>Googlebot runs JavaScript later, so its row shows only its first look.</li></ul>
+<p class="soft">Click any <span class="tip" style="display:inline-grid;place-items:center;margin:0 3px;vertical-align:0" data-tip="Like this. Every ? explains the item next to it.">?</span> in the tool to see what that item means.</p>
+</div></dialog><script>{% include "_tip.js" %}</script><script>
 const $ = (id) => document.getElementById(id);
 function countUp(el) {
   const end = +el.dataset.count, start = performance.now();
@@ -39,9 +94,15 @@ function countUp(el) {
   };
   requestAnimationFrame(tick);
 }
+$("help").addEventListener("click", () => $("guide").showModal());
+$("close").addEventListener("click", () => $("guide").close());
+$("guide").addEventListener("click", (e) => { if (e.target === $("guide")) $("guide").close(); });
+document.querySelectorAll("[data-url]").forEach((b) => b.addEventListener("click", () => {
+  $("url").value = b.dataset.url; $("form").requestSubmit();
+}));
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const button = event.target.querySelector("button");
+  const button = $("go");
   button.disabled = true;
   document.body.className = "busy";
   $("out").replaceChildren(); $("exports").hidden = true; $("steps").textContent = "Starting";

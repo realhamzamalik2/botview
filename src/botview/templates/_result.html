@@ -1,3 +1,4 @@
+{% from "_tip.html" import tip %}
 {% macro result(r, uid="r") %}
 {% set d = r.diff %}
 <div class="pagehead">
@@ -9,13 +10,13 @@
 {% else %}
 <div class="scorecard">
   <div class="total">
-    <b data-count="{{ r.score.total }}">{{ r.score.total }}</b><span>/100</span>
+    <b data-count="{{ r.score.total }}">{{ r.score.total }}</b><span>/100</span>{{ tip("score") }}
     <p>{{ r.score.grade }}</p>
     {% if r.score.cap %}<p class="cap">{{ r.score.cap }}</p>{% endif %}
   </div>
   <div class="parts">
     {% for name, value in r.score.parts.items() %}
-    <div class="part"><span>{{ name }}</span>
+    <div class="part"><span>{{ name }}{{ tip(name) }}</span>
       <div class="bar hatch"><i style="width:{{ (100 * value / weights[name])|round(1) }}%"></i></div>
       <span class="num">{{ value|round|int }} / {{ weights[name] }}</span></div>
     {% endfor %}
@@ -25,11 +26,11 @@
   <div><b>{{ d.kept_percent }}%</b> of visible text reaches the bot</div>
   <div><b>{{ "{:,}".format(d.browser_words) }}</b> words you see</div>
   <div><b>{{ "{:,}".format(d.kept_words) }}</b> of them in the raw HTML</div>
-  {% if r.bot.framework %}<div><b>{{ r.bot.framework }}</b> detected</div>{% endif %}
+  {% if r.bot.framework %}<div><b>{{ r.bot.framework }}</b> detected{{ tip("framework") }}</div>{% endif %}
 </div>
 
 {% if r.score.fixes %}
-<section class="section fixsection"><h2>What to fix first</h2>
+<section class="section fixsection"><h2>What to fix first{{ tip("fixes") }}</h2>
 <ol class="fixes">
 {% for f in r.score.fixes[:3] %}
 <li><p class="gain">up to +{{ f.points|round|int or 1 }} points</p><h3>{{ f.title }}</h3><p>{{ f.detail }}</p></li>
@@ -37,7 +38,7 @@
 </ol></section>
 {% endif %}
 
-<section class="section viewsection"><h2>What you see and what the bot sees</h2>
+<section class="section viewsection"><h2>What you see and what the bot sees{{ tip("views") }}</h2>
 <div class="views">
   <input type="radio" name="{{ uid }}-view" id="{{ uid }}-text" checked>
   <input type="radio" name="{{ uid }}-view" id="{{ uid }}-shots">
@@ -68,9 +69,9 @@
 {% endif %}
 
 {% if r.bots %}
-<section class="section botsection"><h2>Which AI bots can get in</h2>
+<section class="section botsection"><h2>Which AI bots can get in{{ tip("bots") }}</h2>
 <div class="tablewrap"><table>
-<thead><tr><th>Bot</th><th>Used for</th><th>robots.txt</th><th class="rule">Deciding rule</th><th>Result</th><th class="n">Text kept</th></tr></thead><tbody>
+<thead><tr><th>Bot</th><th>Used for{{ tip("roles") }}</th><th>robots.txt{{ tip("robots") }}</th><th class="rule">Deciding rule{{ tip("rule") }}</th><th>Result{{ tip("outcome") }}</th><th class="n">Text kept</th></tr></thead><tbody>
 {% for b in r.bots %}
 <tr><td><b>{{ b.name }}</b><br><span class="soft">{{ b.vendor }}</span></td>
 <td>{{ {"search": "AI search", "training": "Training", "user": "Live visits", "control": "Usage control"}[b.role] }}</td>
@@ -85,7 +86,7 @@
 {% endif %}
 
 {% if not r.error %}
-<section class="section"><h2>Page data in the raw HTML</h2>
+<section class="section"><h2>Page data in the raw HTML{{ tip("data") }}</h2>
 <div class="tablewrap"><table><thead><tr><th>Item</th><th>What the bot gets</th><th>After JavaScript</th></tr></thead><tbody>
 {% for label, a, b in [
   ("Title", r.bot.title, r.browser.title),
@@ -95,19 +96,19 @@
   ("Hreflang", r.bot.hreflang|join(", "), r.browser.hreflang|join(", ")),
   ("Meta robots", r.bot.robots_meta.values()|join("; "), r.browser.robots_meta.values()|join("; ")),
   ("Language", r.bot.lang, r.browser.lang)] %}
-<tr><td>{{ label }}</td><td>{% if a %}{{ a|truncate(260) }}{% elif b %}<span class="pill no">Missing</span>{% else %}<span class="soft">None</span>{% endif %}</td>
+<tr><td>{{ label }}{{ tip(label) }}</td><td>{% if a %}{{ a|truncate(260) }}{% elif b %}<span class="pill no">Missing</span>{% else %}<span class="soft">None</span>{% endif %}</td>
 <td>{% if a == b %}<span class="soft">Same</span>{% else %}{{ b|truncate(260) or "None" }}{% endif %}</td></tr>
 {% endfor %}
-<tr><td>X-Robots-Tag header</td><td>{% if r.x_robots_tag %}<code>{{ r.x_robots_tag }}</code>{% else %}<span class="soft">None</span>{% endif %}</td><td><span class="soft">Same</span></td></tr>
+<tr><td>X-Robots-Tag header{{ tip("X-Robots-Tag") }}</td><td>{% if r.x_robots_tag %}<code>{{ r.x_robots_tag }}</code>{% else %}<span class="soft">None</span>{% endif %}</td><td><span class="soft">Same</span></td></tr>
 </tbody></table></div></section>
 
 {% if d.missing_headings or d.missing_links or d.missing_images %}
-<section class="section"><h2>Missing from the raw HTML</h2><div class="lists">
+<section class="section"><h2>Missing from the raw HTML{{ tip("missing") }}</h2><div class="lists">
 {% for label, items in [
-  ("headings", d.missing_headings|map("last")|list),
-  ("links", d.missing_links|map("first")|list),
-  ("images with alt text", d.missing_images)] if items %}
-<details><summary>{{ items|length }} {{ label }}</summary><ul>
+  (("heading", "headings"), d.missing_headings|map("last")|list),
+  (("link", "links"), d.missing_links|map("first")|list),
+  (("image with alt text", "images with alt text"), d.missing_images)] if items %}
+<details><summary>{{ items|length }} {{ label[0] if items|length == 1 else label[1] }}</summary><ul>
 {% for item in items[:60] %}<li>{{ item }}</li>{% endfor %}
 {% if items|length > 60 %}<li class="soft">and {{ items|length - 60 }} more</li>{% endif %}</ul></details>
 {% endfor %}

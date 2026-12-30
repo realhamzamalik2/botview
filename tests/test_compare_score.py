@@ -7,6 +7,7 @@ import pytest
 from botview import report
 from botview.compare import compare, kept_percent
 from botview.extract import extract
+from botview.help import HELP
 from botview.score import BotAccess, score
 from botview.service import Result, directives_for
 
@@ -79,6 +80,21 @@ def test_blocked_search_bots_cap_the_score():
     assert result.fixes[0].title == "Allow OAI-SearchBot in robots.txt"
 
 
+def test_half_blocked_is_never_called_readable():
+    bots = [access(), access(name="PerplexityBot", allowed=False, readable=False, rule="x")]
+    _, result = run(FULL, bots=bots)
+    assert result.total == 60
+    assert result.grade == "1 of 2 AI search bots are kept out"
+
+
+def test_one_lost_h1_of_several_costs_only_its_share():
+    two = FULL.replace("</h1>", "</h1><h1>Late title</h1>")
+    diff, result = run(FULL, two)
+    assert diff.missing_headings == [(1, "Late title")]
+    assert result.parts["Structure"] == 12.5
+    assert any("1 of 2 headings appears" in f.detail for f in result.fixes)
+
+
 def test_firewall_block_is_not_blamed_on_robots():
     _, result = run(FULL, bots=[access(), access(name="PerplexityBot", status=403, readable=False)])
     assert result.total == 95
@@ -126,3 +142,10 @@ def test_html_report_escapes_page_text():
     assert "<script>alert(1)" not in html
     assert "&lt;script&gt;alert(1)" in html
     assert "2 pages, average score" in report.to_html([result, make_result()])
+
+
+def test_every_help_button_has_text():
+    page = report.to_html([make_result()]) + report.app_page()
+    for name in ("score", "views", "data", "choose"):
+        assert HELP[name][:40] in page
+    assert 'data-tip=""' not in page

@@ -108,7 +108,9 @@ class Robots:
                 False, f"robots.txt returned {self.status}: crawlers must assume blocked"
             )
         if not 200 <= self.status < 300:
-            return Verdict(True, f"no robots.txt ({self.status}), everything is allowed")
+            if self.status in (404, 410):
+                return Verdict(True, "no robots.txt file, so everything is allowed")
+            return Verdict(True, f"robots.txt was refused ({self.status}), so no rules apply")
         parts = urlsplit(url)
         path = _normalise((parts.path or "/") + (f"?{parts.query}" if parts.query else ""))
         groups, label = self._groups_for(token)

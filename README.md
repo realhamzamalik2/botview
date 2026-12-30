@@ -23,7 +23,7 @@ Access rules cause quieter problems. OpenAI uses `OAI-SearchBot` for ChatGPT sea
 - **Page data:** title, description, canonical, hreflang, meta robots, X-Robots-Tag, headings, links, image alt text and JSON-LD, before and after JavaScript
 - **Language:** the `lang` attribute and encoding, with fair word matching for Korean, Japanese and Chinese
 
-The result is a score from 0 to 100 and the top three fixes in plain language.
+The result is a score from 0 to 100 and the top three fixes in plain language. Every item in the web page has a **?** button that explains it, and **How it works** opens a short guide.
 
 ![Score card with 25 out of 100 and three fixes](docs/score.png)
 
@@ -104,7 +104,14 @@ Each page is cut into blocks of text. A word counts as received when the run of 
 | Metadata | 10 | Title, description, canonical |
 | Schema | 10 | JSON-LD in the raw HTML |
 
-The total is limited to 25 when almost no text reaches the bot, and to 15 when robots.txt or noindex shuts out every AI search bot tested. The weights are my own judgement, not an industry standard.
+Serious problems limit the total:
+
+- **15** when robots.txt or noindex shuts out every AI search bot tested
+- **25** when almost no text reaches the bot
+- **50** when the server refuses every AI search bot tested
+- **60** when at least half of the AI search bots are shut out
+
+The weights and limits are my own judgement, not an industry standard. If the server refuses every plain request, BotView gives no score, because it never saw the raw HTML.
 
 ## Being polite
 

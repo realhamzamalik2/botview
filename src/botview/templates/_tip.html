@@ -1,0 +1,1 @@
+{% macro tip(key) %}{% if key in help %}<button type="button" class="tip" aria-label="What is this?" data-tip="{{ help[key] }}">?</button>{% endif %}{% endmacro %}

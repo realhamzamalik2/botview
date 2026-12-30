@@ -57,6 +57,7 @@ def test_path_matching(rules, path, allowed):
 def test_missing_and_broken_robots_files():
     assert Robots("", 404).verdict("GPTBot", URL).allowed
     assert not Robots("", 503).verdict("GPTBot", URL).allowed
+    assert "refused (403)" in Robots("", 403).verdict("GPTBot", URL).rule
     assert Robots("", None).verdict("GPTBot", URL).allowed
 
 

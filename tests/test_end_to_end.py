@@ -40,6 +40,8 @@ class Site(BaseHTTPRequestHandler):
             body, kind = ROBOTS, "text/plain"
         elif self.path == "/picky":
             status, body = (403, "no") if "PerplexityBot" in agent else (200, SSR)
+        elif self.path == "/refuse":
+            status, body = 403, "no"
         elif self.path == "/file":
             body, kind = "%PDF", "application/pdf"
         elif not body:
@@ -118,7 +120,9 @@ def test_private_page_is_never_opened(site):
 
 def test_not_a_web_page(site):
     with Fetcher(delay=0) as fetcher:
-        assert "not a web page" in check(site + "/file", select("core"), fetcher, None).error
+        assert (
+            "a file, not a web page" in check(site + "/file", select("core"), fetcher, None).error
+        )
 
 
 @pytest.mark.browser
@@ -143,6 +147,15 @@ def test_cli_gate_and_exports(run, site, tmp_path, capsys):
     assert codes == [0, 1, 1]
 
 
+def test_no_claims_about_html_that_was_never_received(site):
+    with Fetcher(delay=0) as fetcher:
+        refused = check(site + "/refuse", select("core"), fetcher, None)
+        missing = check(site + "/missing", select("core"), fetcher, None)
+    assert "could not be compared" in refused.error
+    assert refused.score.fixes == []
+    assert "does not exist" in missing.error
+
+
 def test_url_and_bot_validation():
     assert clean_url("example.com") == "https://example.com/"
     for bad in ("ftp://example.com", "javascript:alert(1)", "https://user:pw@example.com"):
@@ -161,6 +174,7 @@ def test_web_page_answers_only_local_names():
 
     client = TestClient(create_app())
     assert "Can AI bots read your page?" in client.get("/").text
+    assert "How BotView works" in client.get("/").text
     assert client.get("/", headers={"host": "evil.example"}).status_code == 400
     assert client.post("/api/check", json={"url": "ftp://x"}).status_code == 422
     assert client.get("/api/report/nope.html").status_code == 404

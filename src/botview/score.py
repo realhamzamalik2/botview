@@ -23,9 +23,15 @@ class Score:
     parts: dict[str, float] = field(default_factory=dict)
     fixes: list[Fix] = field(default_factory=list)
     cap: str = ""  # why the total was limited, if it was
+    kept_out: int = 0  # AI search bots shut out by robots.txt or noindex
+    search_bots: int = 0
 
     @property
     def grade(self) -> str:
+        if self.kept_out and self.kept_out == self.search_bots:
+            return "No AI search bot may use this page"
+        if self.kept_out and self.total >= 30:
+            return f"{self.kept_out} of {self.search_bots} AI search bots are kept out"
         if self.total >= 85:
             return "AI bots can read this page"
         if self.total >= 60:
@@ -87,7 +93,9 @@ def score(
         else:
             fixes.append(
                 Fix(
-                    "Render the main content on the server",
+                    "Render the main content on the server"
+                    if diff.kept_percent < 60
+                    else "Put the rest of the text in the raw HTML",
                     f"{missing:,} of {diff.browser_words:,} visible words only appear after "
                     "JavaScript runs, so most AI bots never see them. "
                     + _framework_hint(bot.framework),
@@ -142,7 +150,7 @@ def score(
     lost_h1 = [t for level, t in diff.missing_headings if level == 1]
     sub = [t for level, t in browser.headings if level > 1]
     lost_sub = [t for level, t in diff.missing_headings if level > 1]
-    h1_points = 5.0 if h1 and not lost_h1 else 0.0 if lost_h1 else 1.0
+    h1_points = 5.0 * (1 - min(1, len(lost_h1) / len(h1))) if h1 else 1.0
     sub_points = 5.0 * (1 - min(1, len(lost_sub) / len(sub))) if sub else 5.0
     link_points = 5.0 * (1 - len(diff.missing_links) / len(browser.links)) if browser.links else 5.0
     parts["Structure"] = h1_points + sub_points + link_points
@@ -151,7 +159,8 @@ def score(
         fixes.append(
             Fix(
                 "Put headings in the raw HTML",
-                f"{len(diff.missing_headings)} of {len(browser.headings)} headings appear only "
+                f"{len(diff.missing_headings)} of {len(browser.headings)} headings "
+                f"{'appears' if len(diff.missing_headings) == 1 else 'appear'} only "
                 f'after JavaScript runs, for example "{example[:80]}".',
                 (5 - h1_points) + (5 - sub_points),
             )
@@ -223,14 +232,18 @@ def score(
         )
 
     total = sum(parts.values())
-    cap = ""
+    shut_out = [b for b in search_bots if not b.allowed or b.noindex]
+    limits = []
+    if diff.kept_percent < 10:
+        limits.append((25, "the bot receives almost none of the text"))
     if search_bots and len(refused) == len(search_bots):
-        if total > 50:
-            total, cap = 50, "Limited to 50 because the server refused every AI search bot tested."
+        limits.append((50, "the server refused every AI search bot tested"))
     elif search_bots and not open_bots:
-        if total > 15:
-            total, cap = 15, "Limited to 15 because no AI search bot can use this page."
-    elif diff.kept_percent < 10 and total > 25:
-        total, cap = 25, "Limited to 25 because the bot receives almost none of the text."
+        limits.append((15, "no AI search bot can use this page"))
+    elif shut_out and len(shut_out) * 2 >= len(search_bots):
+        limits.append((60, "at least half of the AI search bots are kept out"))
+    limit, reason = min(limits, default=(100, ""))
+    cap = f"Limited to {limit} because {reason}." if total > limit else ""
     fixes.sort(key=lambda f: -f.points)
-    return Score(round(total), {k: round(v, 1) for k, v in parts.items()}, fixes, cap)
+    rounded = {name: round(value, 1) for name, value in parts.items()}
+    return Score(round(min(total, limit)), rounded, fixes, cap, len(shut_out), len(search_bots))

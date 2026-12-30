@@ -117,6 +117,26 @@ def _outcome(row: BotRow, fetched: Fetched | None) -> str:
     return "Can read the page"
 
 
+def _raw_problem(raw: Fetched) -> str:
+    """Why there is no raw HTML to compare, in plain words. Never guess what bots would see."""
+    if raw.error:
+        if re.search(r"getaddrinfo|name or service|nodename|name resolution", raw.error, re.I):
+            return "This website was not found. Check the address for typing mistakes."
+        return f"The website did not answer ({raw.error})."
+    if raw.status in (404, 410):
+        return f"This page does not exist on the website (status {raw.status})."
+    if not raw.is_html:
+        return "This address is a file, not a web page."
+    if not raw.readable:
+        reason = "sent a bot check" if raw.challenged else f"answered with status {raw.status}"
+        return (
+            f"The server {reason} for every request made without a full browser, so the raw HTML "
+            "could not be compared. Real AI bots may get the same answer. The site owner can "
+            "check the firewall or CDN logs."
+        )
+    return ""
+
+
 def _language_warnings(bot: PageFacts, browser: PageFacts, raw: Fetched) -> list[str]:
     out = []
     script = dominant_script(browser.text)
@@ -200,14 +220,13 @@ def check(
         progress("Fetching without JavaScript")
         raw = fetcher.get(url, TOOL_UA)
         result.reference = TOOL_TOKEN
-        raw_facts = extract(raw.html, raw.url) if raw.readable else PageFacts()
-        if raw.readable:
-            result.warnings.append(
-                "None of the tested bots got the page, so the side-by-side view shows the raw HTML "
-                "that BotView itself received."
-            )
-    if raw.error or not raw.is_html:
-        result.error = raw.error or "This address is not a web page."
+        raw_facts = extract(raw.html, raw.url)
+        result.warnings.append(
+            "None of the tested bots got the page, so the side-by-side view shows the raw HTML "
+            "that BotView itself received."
+        )
+    if problem := _raw_problem(raw):
+        result.error, result.warnings = problem, []
         return result
 
     progress("Opening the page in a real browser")
@@ -218,8 +237,8 @@ def check(
         return result
     if rendered.challenged or (rendered.status or 200) >= 400:
         result.error = (
-            "The site did not show its page to BotView's browser "
-            f"(status {rendered.status}), so there is nothing to compare."
+            f"The site did not let BotView's browser in (status {rendered.status}), so the page "
+            "text could not be compared. The robots.txt results below are still correct."
         )
         return result
 
