@@ -74,7 +74,8 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .you { background: var(--card); }
 .itsees { background: var(--bot); color: var(--bot-ink); }
 .scroll { max-height: 620px; overflow: auto; border-top: 1px solid var(--line); grid-column: 1 / -1; }
-.row { display: grid; grid-template-columns: 1fr 1fr; }
+.pair.text { container-type: inline-size; }
+.row { display: grid; grid-template-columns: 50cqw minmax(0, 1fr); } /* stays aligned when a scrollbar takes space */
 .row > div { padding: 7px 16px; overflow-wrap: anywhere; min-width: 0; }
 .row .you { font-size: 15px; border-bottom: 1px solid #eef1f3; }
 .row .itsees { font: 13.5px/1.65 var(--mono); border-bottom: 1px solid var(--bot-line); }
